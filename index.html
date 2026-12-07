@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#faede3">
+<title>Một bất ngờ nhỏ</title>
+<style>
+:root{color-scheme:light;--ink:#402b30;--muted:#704f55;--rose:#963850;--paper:#fff9f2}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(ellipse at 80% 0%,#ffd9ce 0,transparent 50%),radial-gradient(ellipse at 0% 100%,#f6dce7 0,transparent 58%),#faede3;color:var(--ink);font-family:system-ui,sans-serif;text-align:center}
+main{width:min(100%,460px);padding:30px clamp(16px,5vw,32px);border:1px solid #edcbbf;border-radius:30px;background:var(--paper);box-shadow:0 18px 55px #733c4121}
+h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.1rem,9vw,3.45rem);color:var(--rose)}
+.intro{margin:12px 0 20px;color:var(--muted);line-height:1.6}
+.cover-note{display:block;margin-top:9px;font-size:.9rem}
+.preview-note{margin:10px 0 0;color:var(--muted);font-size:.9rem;line-height:1.5}
+.cover{padding:12px 0}
+.icon{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 18px;border:1px solid #edcbbf;border-radius:50%;background:#fde6da;font-size:2.6rem}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,h2:focus-visible{outline:3px solid var(--rose);outline-offset:4px}
+.result{margin-top:21px;padding:20px 13px;border:1px solid #ead0c6;border-radius:18px;background:#fffdf8}
+.result h2{font-size:1.65rem;color:var(--rose)}
+.result p{line-height:1.55;margin:10px 0 0}
+.result .screenshot-note{margin:16px 0 0;padding:10px 12px;border-radius:10px;background:#f8ede5;color:var(--muted);font-size:.94rem}
+#progress{margin:16px 0 0;font-size:.86rem;color:var(--muted)}
+.primary{min-height:44px;border:1px solid var(--rose);background:var(--rose);color:white;padding:10px 19px;border-radius:100px}
+#start{padding-inline:24px;font-weight:650}
+#start:disabled{cursor:default}
+#draw-error{color:var(--rose)}
+[hidden]{display:none!important}
+.confetti{position:fixed;pointer-events:none;top:-15px;width:8px;height:12px;border-radius:3px;animation:fall 1.3s ease-in forwards}
+@keyframes fall{to{transform:translate(var(--drift),105svh) rotate(500deg);opacity:.25}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="cover" id="cover" aria-labelledby="cover-title">
+    <span class="icon" aria-hidden="true">🎂</span>
+    <h1 id="cover-title">Chúc mừng sinh nhật, <span id="name">Ly</span>!</h1>
+    <p class="intro">Anh có một bất ngờ nhỏ dành cho em. Lúc nào thấy buồn, em cứ bấm nút bên dưới để rút thử một lá nhé! Anh mong em lúc nào cũng vui vẻ.<br><span class="cover-note">(Số lượng có hạn, em nhớ dùng tiết kiệm nha!&nbsp;🤣)</span></p>
+    <button class="primary" id="start" type="button" disabled>Bắt đầu rút thẻ 🎁</button>
+    <p class="preview-note" id="preview-note">Em mở đường dẫn của thiệp trong trình duyệt để rút thẻ nhé!</p>
+  </section>
+  <p id="draw-error" role="alert" hidden>Không thể lưu lượt rút. Em mở lại thiệp trong trình duyệt thường rồi thử lại nhé!</p>
+  <section class="result" id="result" aria-labelledby="result-title" hidden>
+    <h2 id="result-title" tabindex="-1"></h2>
+    <p id="result-message"></p>
+    <p class="screenshot-note">📸 Em chụp màn hình lá thẻ này rồi gửi lại cho anh nhé!</p>
+    <p id="progress" hidden></p>
+    <p id="closing" hidden>Em đã rút hết 10 lá của vòng này rồi! Lần sau em bấm rút thẻ, mình sẽ bắt đầu một vòng mới nhé! 🎉</p>
+  </section>
+</main>
+<script>
+  const recipient = new URLSearchParams(location.hash.slice(1)).get('to')?.trim().slice(0,32) || 'Ly';
+  document.querySelector('#name').textContent = recipient;
+  const wishes = [
+    ['🍽️ Một bữa ăn thịnh soạn', 'Anh mời em một bữa ăn thịnh soạn. Em muốn ăn gì thì nói anh nhé!'],
+    ['🛵 Đi hóng gió bất kể giờ nào', 'Dù lúc đó là mấy giờ, nếu em thấy buồn thì mình đi hóng gió một vòng nhé. Cùng nhau quậy một chút cho vui!'],
+    ['🗺️ Một ngày đi chơi do em chọn', 'Em chọn một ngày em được nghỉ nhé. Em muốn đi đâu, anh đi cùng em tới đó!'],
+    ['🎁 Phiếu quà tặng 7-ELEVEN', 'Chúc mừng em! Em vừa rút được một phiếu quà tặng 7-ELEVEN trị giá 100 Đài tệ.'],
+    ['🍰 Phiếu đổi một món tráng miệng', 'Anh biết em ngại ăn nhiều đồ ngọt, nhưng lâu lâu ăn một món ngọt cũng giúp mình vui hơn mà!'],
+    ['✨ Một bất ngờ đặc biệt', 'Lá này có một bất ngờ anh dành riêng cho em!'],
+    ['🌙 Đi chợ đêm thôi!', 'Đi nào! Mình đi dạo chợ đêm nhé!'],
+    ['🎬 Em chọn phim, anh đi xem cùng', 'Em chọn một bộ phim em muốn xem nhé. Anh đi xem cùng em!'],
+    ['🌟 Một điều ước nhỏ', 'Em có thể nói với anh một điều ước nhỏ. Nếu làm được, anh sẽ giúp em biến điều ước đó thành hiện thực.'],
+    ['🥪 Bữa sáng ngày mai', 'Bữa sáng ngày mai để anh chuẩn bị cho em nhé!']
+  ];
+  const storageKey = 'ly-birthday-card-2026-drawn';
+  const cover = document.querySelector('#cover');
+  const start = document.querySelector('#start');
+  const error = document.querySelector('#draw-error');
+  const result = document.querySelector('#result');
+  const title = document.querySelector('#result-title');
+  const message = document.querySelector('#result-message');
+  const progress = document.querySelector('#progress');
+  const closing = document.querySelector('#closing');
+  const cardIds = wishes.map((_, index) => index);
+
+  function remainingCards() {
+    const drawn = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+    if (!Array.isArray(drawn) || drawn.some(id => !cardIds.includes(id))) {
+      throw new Error('Invalid draw history');
+    }
+    return cardIds.filter(id => !drawn.includes(id));
+  }
+
+  function drawOne() {
+    const undrawn = remainingCards();
+    const remaining = undrawn.length ? undrawn : cardIds;
+    const id = remaining[Math.floor(Math.random() * remaining.length)];
+    const stillAvailable = remaining.filter(other => other !== id);
+    const drawn = cardIds.filter(other => !stillAvailable.includes(other));
+    localStorage.setItem(storageKey, JSON.stringify(drawn));
+    return { wish: wishes[id], remaining: stillAvailable.length };
+  }
+
+  function celebrate() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#df788d', '#e5a444', '#a467a7', '#85a98e'];
+    const confetti = Array.from({length: 28}, (_, index) => {
+      const piece = document.createElement('i');
+      piece.className = 'confetti';
+      piece.setAttribute('aria-hidden', 'true');
+      piece.style.left = (Math.random() * 100) + 'vw';
+      piece.style.backgroundColor = colors[index % colors.length];
+      piece.style.animationDelay = (Math.random() * .3) + 's';
+      piece.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
+      return piece;
+    });
+    document.body.append(...confetti);
+    setTimeout(() => confetti.forEach(piece => piece.remove()), 1800);
+  }
+
+  start.addEventListener('click', async () => {
+    if (start.disabled) return;
+    start.disabled = true;
+    error.hidden = true;
+
+    let draw;
+    try {
+      draw = navigator.locks
+        ? await navigator.locks.request(storageKey, drawOne)
+        : drawOne();
+    } catch {
+      error.hidden = false;
+      start.disabled = false;
+      return;
+    }
+
+    [title.textContent, message.textContent] = draw.wish;
+    progress.textContent = 'Đã rút ' + (wishes.length - draw.remaining) + '/' + wishes.length + ' lá';
+    progress.hidden = false;
+    closing.hidden = draw.remaining > 0;
+    cover.hidden = true;
+    result.hidden = false;
+    title.focus();
+    if (draw.remaining === 0) celebrate();
+  });
+
+  document.querySelector('#preview-note').hidden = true;
+  start.disabled = false;
+</script>
+</body>
+</html>
